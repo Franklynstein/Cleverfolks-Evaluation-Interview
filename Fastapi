@@ -1,0 +1,164 @@
+You’re given a FastAPI skeleton project with two agents:
+- SummarizerAgent → should generate a short summary from input text.
+- FactCheckerAgent → should check if the summary accurately reflects the original text.
+
+Your Tasks (20–30 minutes)
+1 - Implement SummarizerAgent: Write a simple summarization function (e.g., return the first sentence, or condense to ~20 words).
+
+2 - Implement FactCheckerAgent: 
+a. Compare the summary with the original text.
+b. If key words/phrases from the original are missing or distorted, return "inaccurate", otherwise "accurate".
+
+3.(Stretch Goal) Implement /workflow endpoint
+- Orchestrate both agents: summarize → fact-check.
+- Return JSON:
+
+{
+  "summary": "...",
+  "verdict": "accurate" | "inaccurate"
+}
+
+
+Timebox
+5 minutes → Read through skeleton & ask clarifying questions.
+15 minutes → Implement & test.
+5–10 minutes → Walk through design choices.
+
+
+Evaluation Criteria
+1. Correctness → Does summarizer shorten text? Does checker flag missing info?
+2. Code Quality → Clear, modular, easy-to-read logic.
+3. Error Handling → Handles empty strings or invalid input gracefully.
+4. Communication → Can they explain their reasoning & trade-offs?
+
+🧪 Example Inputs & Outputs
+1. /summarize
+
+Input:
+
+{"text": "FastAPI is a modern web framework for building APIs with Python. It is fast and easy to use."}
+
+
+Output (example):
+
+{"summary": "FastAPI is a modern Python framework for APIs."}
+
+2. /check
+
+Input:
+
+{
+  "original": "FastAPI is a modern web framework for building APIs with Python. It is fast and easy to use.",
+  "summary": "FastAPI is a Python framework."
+}
+
+
+Output (example):
+
+{"verdict": "accurate"}
+
+3. /workflow (Stretch Goal)
+
+Input:
+
+{"text": "Zebras are striped animals that live in Africa. They are herbivores and travel in groups."}
+
+
+Output (example):
+
+{
+  "summary": "Zebras are striped animals in Africa.",
+  "verdict": "accurate"
+}
+
+
+
+
+
+
+
+
+
+
+FASTAPI SKELETON:
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel
+
+app = FastAPI(title="AI Agent Mini Service")
+
+# -----------------------
+# Data Models
+# -----------------------
+
+class TextInput(BaseModel):
+    text: str
+
+class CheckInput(BaseModel):
+    original: str
+    summary: str
+
+# -----------------------
+# Agent Definitions (to implement)
+# -----------------------
+
+class SummarizerAgent:
+    def run(self, text: str) -> str:
+        """
+        TODO: Implement summarization logic
+        (Can be a mock for now: first 20 words, or simple text processing)
+        """
+        return text  # placeholder
+
+class FactCheckerAgent:
+    def run(self, original: str, summary: str) -> str:
+        """
+        TODO: Implement fact-checking logic
+        (Check if key words from original appear in summary)
+        Return verdict: 'accurate' or 'inaccurate'
+        """
+        return "undetermined"  # placeholder
+
+# -----------------------
+# Instantiate Agents
+# -----------------------
+
+summarizer = SummarizerAgent()
+checker = FactCheckerAgent()
+
+# -----------------------
+# Endpoints
+# -----------------------
+
+@app.post("/summarize")
+async def summarize(input_data: TextInput):
+    if not input_data.text.strip():
+        raise HTTPException(status_code=400, detail="Text input cannot be empty")
+    summary = summarizer.run(input_data.text)
+    return {"summary": summary}
+
+
+@app.post("/check")
+async def check_summary(input_data: CheckInput):
+    if not input_data.original.strip() or not input_data.summary.strip():
+        raise HTTPException(status_code=400, detail="Inputs cannot be empty")
+    verdict = checker.run(input_data.original, input_data.summary)
+    return {"verdict": verdict}
+
+
+@app.post("/workflow")
+async def workflow(input_data: TextInput):
+    """
+    Stretch goal:
+    Run Summarizer -> Fact Checker in sequence
+    Return summary + verdict in one response
+    """
+    if not input_data.text.strip():
+        raise HTTPException(status_code=400, detail="Text input cannot be empty")
+
+    summary = summarizer.run(input_data.text)
+    verdict = checker.run(input_data.text, summary)
+
+    return {
+        "summary": summary,
+        "verdict": verdict
+    }
